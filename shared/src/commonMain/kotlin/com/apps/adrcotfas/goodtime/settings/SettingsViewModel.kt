@@ -404,6 +404,20 @@ class SettingsViewModel(
         }
     }
 
+    fun setShowDayTimeline(showDayTimeline: Boolean) {
+        viewModelScope.launch {
+            if (uiState.value.settings.isPro) {
+                settingsRepository.updateTimerStyle {
+                    it.copy(showDayTimeline = showDayTimeline)
+                }
+            } else {
+                _uiState.update {
+                    it.copy(lockedTimerStyle = it.lockedTimerStyle.copy(showDayTimeline = showDayTimeline))
+                }
+            }
+        }
+    }
+
     companion object {
         val firstDayOfWeekOptions =
             listOf(

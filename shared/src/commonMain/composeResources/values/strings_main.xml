@@ -36,6 +36,7 @@
     <string name="main_reset_break_budget">Reset break budget?</string>
     <string name="main_no_break_budget">Break not available yet</string>
     <string name="main_ends_at">Ends at %1$s</string>
+    <string name="main_day_timeline">Day timeline</string>
     <string name="main_save">Save</string>
     <string name="main_pause">Pause</string>
     <string name="main_resume">Resume</string>

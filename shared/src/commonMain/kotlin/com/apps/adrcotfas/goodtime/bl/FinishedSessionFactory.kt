@@ -22,16 +22,16 @@ import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Pure session-building math, extracted from TimerManager: duration rounding
- * (wiggle room), interruption subtraction for focus sessions, and the
+ * (to the nearest minute), interruption subtraction for focus sessions, and the
  * elapsedRealtime -> wall-clock timestamp conversion.
  */
 object FinishedSessionFactory {
-    // some extra time to be used when converting millis to minutes and avoid rounding issues
-    const val WIGGLE_ROOM_MILLIS = 10000L
+    // added before truncating to whole minutes: a started minute counts once more than 30 seconds of it have passed
+    private const val ROUNDING_MILLIS = 29_999L
 
     /**
      * Returns the finished [Session] together with its duration in minutes,
-     * or null when the session is shorter than a minute (not worth saving).
+     * or null when the session rounds to zero minutes (not worth saving).
      * [data] must already contain up-to-date pause bookkeeping.
      */
     fun create(
@@ -74,7 +74,7 @@ object FinishedSessionFactory {
         val totalDuration = runtime.endTime - runtime.startTime
         return totalDuration
             .let { duration -> if (isFocus) duration - runtime.timeSpentPaused else duration }
-            .plus(WIGGLE_ROOM_MILLIS)
+            .plus(ROUNDING_MILLIS)
             .milliseconds
             .inWholeMinutes
     }

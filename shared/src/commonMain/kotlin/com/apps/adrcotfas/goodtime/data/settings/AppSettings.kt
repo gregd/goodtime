@@ -121,6 +121,8 @@ data class TimerStyleData(
     val showBreakBudget: Boolean = true,
     /** show the wall-clock time when the current session ends **/
     val showEndTime: Boolean = false,
+    /** show today's work sessions above the timer **/
+    val showDayTimeline: Boolean = false,
 ) {
     fun inUseFontSize() = fontSize
 }

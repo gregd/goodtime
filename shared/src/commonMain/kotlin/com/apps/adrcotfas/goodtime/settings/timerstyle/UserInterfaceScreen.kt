@@ -79,6 +79,8 @@ import goodtime_productivity.shared.generated.resources.settings_demo
 import goodtime_productivity.shared.generated.resources.settings_general_title
 import goodtime_productivity.shared.generated.resources.settings_hide_seconds
 import goodtime_productivity.shared.generated.resources.settings_refresh_demo_label
+import goodtime_productivity.shared.generated.resources.settings_show_day_timeline_desc
+import goodtime_productivity.shared.generated.resources.settings_show_day_timeline_title
 import goodtime_productivity.shared.generated.resources.settings_show_end_time_desc
 import goodtime_productivity.shared.generated.resources.settings_show_end_time_title
 import goodtime_productivity.shared.generated.resources.settings_show_sessions_long_break_desc
@@ -284,6 +286,14 @@ fun UserInterfaceScreen(
                     checked = timerStyle.showEndTime,
                     onCheckedChange = {
                         viewModel.setShowEndTime(it)
+                    },
+                )
+                CheckboxListItem(
+                    title = stringResource(Res.string.settings_show_day_timeline_title),
+                    subtitle = stringResource(Res.string.settings_show_day_timeline_desc),
+                    checked = timerStyle.showDayTimeline,
+                    onCheckedChange = {
+                        viewModel.setShowDayTimeline(it)
                     },
                 )
                 CheckboxListItem(

@@ -703,7 +703,7 @@ class TimerManager(
                 notes = notes,
             )
         if (result == null) {
-            log.i { "The session was shorter than 1 minute" }
+            log.i { "The session was too short to be saved" }
             return null
         }
         val (session, completedMinutes) = result

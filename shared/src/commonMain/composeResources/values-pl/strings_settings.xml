@@ -57,6 +57,8 @@
     <string name="settings_show_sessions_long_break_desc">Dla odliczania z włączonymi długimi przerwami</string>
     <string name="settings_show_end_time_title">Pokaż godzinę zakończenia</string>
     <string name="settings_show_end_time_desc">Godzina, o której skończy się bieżąca sesja</string>
+    <string name="settings_show_day_timeline_title">Pokaż przebieg dnia</string>
+    <string name="settings_show_day_timeline_desc">Dzisiejsze sesje pracy i ich łączny czas, nad timerem</string>
     <string name="settings_show_label">Pokaż etykietę</string>
     <string name="settings_hide_seconds">Ukryj sekundy</string>
     <string name="settings_focus_complete_sound">Skoncentrowanie kompletnego dźwięku</string>

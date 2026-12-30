@@ -366,10 +366,10 @@ class TimerManagerTest {
     }
 
     @Test
-    fun `Skip timer before one minute`() = runTest {
+    fun `Skip timer before the session is long enough to be saved`() = runTest {
         timerManager.start(TimerType.FOCUS)
         val endTime = timerManager.timerData.value.runtime.endTime
-        val duration = 45.seconds.inWholeMilliseconds
+        val duration = 30.seconds.inWholeMilliseconds
         timeProvider.elapsedRealtime = duration
         timerManager.next()
         val breakStartTime = timeProvider.elapsedRealtime
@@ -503,10 +503,10 @@ class TimerManagerTest {
     }
 
     @Test
-    fun `Timer reset before one minute`() = runTest {
+    fun `Timer reset before the session is long enough to be saved`() = runTest {
         timerManager.start(TimerType.FOCUS)
         val endTime = timerManager.timerData.value.runtime.endTime
-        val duration = 45.seconds.inWholeMilliseconds
+        val duration = 30.seconds.inWholeMilliseconds
         timeProvider.elapsedRealtime = duration
         timerManager.reset()
         assertEquals(
@@ -1167,6 +1167,18 @@ class TimerManagerTest {
         assertEquals(DEFAULT_WORK_DURATION + 2L, session.duration)
         assertEquals(1, timerManager.timerData.value.longBreakData.streak)
         assertEquals(0, timerManager.timerData.value.runtime.autoExtendedMinutes)
+    }
+
+    @Test
+    fun `Auto-extended session stopped past half a minute counts that minute once`() = runTest {
+        settingsRepo.update { it.copy(autoExtendFocus = true) }
+        timerManager.start(TimerType.FOCUS)
+        timeProvider.elapsedRealtime = DEFAULT_DURATION
+        assertTrue(timerManager.catchUpIfExpired())
+        timeProvider.elapsedRealtime += 31.seconds.inWholeMilliseconds
+        timerManager.reset()
+        val session = localDataRepo.selectAllSessions().first().single()
+        assertEquals(DEFAULT_WORK_DURATION + 1L, session.duration)
     }
 
     @Test

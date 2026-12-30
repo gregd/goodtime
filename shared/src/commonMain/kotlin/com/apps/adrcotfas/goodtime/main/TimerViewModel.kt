@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
@@ -173,6 +174,37 @@ class TimerViewModel(
                 0L
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    // Today's work sessions, or null if the timeline is turned off (then the sessions are not queried).
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val dayTimeline =
+        settingsRepo
+            .select { if (it.timerStyle.showDayTimeline) it.workdayStart else null }
+            .flatMapLatest { workdayStart ->
+                if (workdayStart == null) flowOf(null) else dayTimelineFlow(workdayStart)
+            }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun dayTimelineFlow(workdayStart: Int) = startOfTodayFlow(workdayStart).flatMapLatest { startOfToday ->
+        // the query excludes the given timestamp
+        localDataRepo.selectSessionsAfter(startOfToday - 1).map { sessions ->
+            computeDayTimelineData(
+                sessions = sessions,
+                startOfToday = startOfToday,
+                secondOfDay = workdayStart,
+                is24HourFormat = timeFormatProvider.is24HourFormat(),
+            )
+        }
+    }
+
+    /** Checks every minute whether a new day started, which also covers clock and time zone changes. */
+    private fun startOfTodayFlow(workdayStart: Int) = flow {
+        while (true) {
+            val now = timeProvider.now()
+            emit(Time.startOfTodayAdjusted(workdayStart, Time.toLocalDateTime(now)))
+            delay((MILLIS_IN_MINUTE - now % MILLIS_IN_MINUTE).milliseconds)
+        }
+    }.distinctUntilChanged()
 
     private val _uiState = MutableStateFlow(TimerMainUiState())
     val uiState =
@@ -369,5 +401,6 @@ class TimerViewModel(
     }
 }
 
+internal const val MILLIS_IN_MINUTE = 60_000L
 private const val MIN_SESSIONS_FOR_REVIEW = 10
 private val MIN_TIME_BETWEEN_REVIEW_ASKS = 30.days

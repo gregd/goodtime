@@ -118,6 +118,13 @@ class SettingsRepositoryImplTest : RobolectricTest() {
     }
 
     @Test
+    fun `showDayTimeline is off by default and round-trips`() = runTest {
+        assertEquals(false, repo.settings.first().timerStyle.showDayTimeline)
+        repo.updateTimerStyle { it.copy(showDayTimeline = true) }
+        assertEquals(true, repo.settings.first().timerStyle.showDayTimeline)
+    }
+
+    @Test
     fun `scalar settings round-trip`() = runTest {
         repo.update { it.copy(isPro = true) }
         repo.update { it.copy(lastInsertedSessionId = 42L) }

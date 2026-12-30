@@ -27,6 +27,7 @@ import com.apps.adrcotfas.goodtime.bl.TimerManager
 import com.apps.adrcotfas.goodtime.bl.TimerStateRestoration
 import com.apps.adrcotfas.goodtime.bl.TimerType
 import com.apps.adrcotfas.goodtime.common.formatTimeOfDay
+import com.apps.adrcotfas.goodtime.common.toEpochMilliseconds
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepositoryImpl
 import com.apps.adrcotfas.goodtime.data.model.Label
@@ -34,6 +35,7 @@ import com.apps.adrcotfas.goodtime.data.model.Session
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile
 import com.apps.adrcotfas.goodtime.data.model.TimerProfile.Companion.DEFAULT_WORK_DURATION
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepository
+import com.apps.adrcotfas.goodtime.data.settings.updateTimerStyle
 import com.apps.adrcotfas.goodtime.fakes.FakeEventListener
 import com.apps.adrcotfas.goodtime.fakes.FakeInstallDateProvider
 import com.apps.adrcotfas.goodtime.fakes.FakeLabelDao
@@ -52,6 +54,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -284,6 +287,82 @@ class TimerViewModelTest {
         timeProvider.wallClock = timeProvider.wallClock!! + 30.days.inWholeMilliseconds
         viewModel.askForReviewIfEligible()
         assertTrue(settingsRepo.settings.first().shouldAskForReview, "should ask again after the throttle window")
+    }
+
+    @Test
+    fun `dayTimeline follows the setting, the sessions and the workday start`() = runTest(testDispatcher) {
+        fun workSession(
+            hour: Int,
+            duration: Long,
+        ) = Session.create(
+            timestamp = LocalDateTime(2025, 12, 1, hour, 0).toEpochMilliseconds(),
+            duration = duration,
+            interruptions = 0,
+            label = Label.DEFAULT_LABEL_NAME,
+            isWork = true,
+        )
+        timeProvider.wallClock = LocalDateTime(2025, 12, 1, 23, 0).toEpochMilliseconds()
+        settingsRepo.update { it.copy(workdayStart = 7 * 60 * 60) }
+        localDataRepo.insertSession(workSession(hour = 6, duration = 20))
+        val id = localDataRepo.insertSession(workSession(hour = 9, duration = 25))
+
+        viewModel.dayTimeline.test {
+            assertNull(awaitItem())
+            expectNoEvents()
+
+            settingsRepo.updateTimerStyle { it.copy(showDayTimeline = true) }
+            assertEquals(DayTimelineData(7 * 60, listOf(WorkBlock(8 * 60 + 35, 9 * 60)), workMinutes = 25), awaitItem())
+
+            localDataRepo.updateSession(id, workSession(hour = 9, duration = 30))
+            assertEquals(DayTimelineData(7 * 60, listOf(WorkBlock(8 * 60 + 30, 9 * 60)), workMinutes = 30), awaitItem())
+
+            settingsRepo.update { it.copy(workdayStart = 5 * 60 * 60) }
+            assertEquals(50, awaitItem()?.workMinutes)
+
+            localDataRepo.deleteAllSessions()
+            assertEquals(DayTimelineData(5 * 60), awaitItem())
+
+            settingsRepo.updateTimerStyle { it.copy(showDayTimeline = false) }
+            assertNull(awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `dayTimeline starts over when a new day begins`() = runTest(testDispatcher) {
+        fun advanceBy(millis: Long) {
+            timeProvider.wallClock = timeProvider.wallClock!! + millis
+            advanceTimeBy(millis)
+        }
+
+        val sessionEnd = LocalDateTime(2025, 12, 2, 4, 58, 30).toEpochMilliseconds()
+        timeProvider.wallClock = sessionEnd
+        settingsRepo.update { it.copy(workdayStart = 5 * 60 * 60) }
+        settingsRepo.updateTimerStyle { it.copy(showDayTimeline = true) }
+        localDataRepo.insertSession(
+            Session.create(
+                timestamp = sessionEnd,
+                duration = 25,
+                interruptions = 0,
+                label = Label.DEFAULT_LABEL_NAME,
+                isWork = true,
+            ),
+        )
+
+        viewModel.dayTimeline.test {
+            var data = awaitItem()
+            while (data == null) data = awaitItem()
+            assertEquals(25, data.workMinutes)
+
+            advanceBy(60_000)
+            expectNoEvents()
+
+            advanceBy(60_000)
+            assertEquals(DayTimelineData(5 * 60), awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

@@ -55,7 +55,7 @@ import goodtime_productivity.shared.generated.resources.stats_productive_hours
 import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.resources.stringResource
 
-private fun Int.toFormattedHour(is24HourFormat: Boolean): String = if (is24HourFormat) {
+internal fun Int.toFormattedHour(is24HourFormat: Boolean): String = if (is24HourFormat) {
     "$this"
 } else {
     val hour =

@@ -57,6 +57,8 @@
     <string name="settings_show_sessions_long_break_desc">For countdown timers with long breaks enabled</string>
     <string name="settings_show_end_time_title">Show end time</string>
     <string name="settings_show_end_time_desc">The time of day when the current session ends</string>
+    <string name="settings_show_day_timeline_title">Show day timeline</string>
+    <string name="settings_show_day_timeline_desc">Today's work sessions and their total time, above the timer</string>
     <string name="settings_show_label">Show label</string>
     <string name="settings_hide_seconds">Hide seconds</string>
     <string name="settings_focus_complete_sound">Focus complete sound</string>

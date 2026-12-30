@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -86,6 +88,7 @@ import com.apps.adrcotfas.goodtime.settings.permissions.getPermissionsState
 import com.apps.adrcotfas.goodtime.settings.permissions.rememberAlarmPermissionRequester
 import com.apps.adrcotfas.goodtime.settings.timerstyle.InitTimerStyle
 import com.apps.adrcotfas.goodtime.ui.ConfirmationDialog
+import com.apps.adrcotfas.goodtime.ui.getLabelColor
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.main_reset_break_budget
 import kotlinx.coroutines.delay
@@ -132,6 +135,8 @@ fun MainScreen(
     val displayTimeState = viewModel.displayTime.collectAsStateWithLifecycle()
     val idleTimeState = viewModel.idleTime.collectAsStateWithLifecycle()
     val sessionEndTime by viewModel.sessionEndTime.collectAsStateWithLifecycle()
+
+    val dayTimeline by viewModel.dayTimeline.collectAsStateWithLifecycle()
 
     val timerStyle = uiState.timerStyle
     val label = timerUiState.label
@@ -263,8 +268,9 @@ fun MainScreen(
                         Modifier.graphicsLayer {
                             alpha = if (dialControlState.isDragging) 0.38f else 1f
                         }
+                    val timerHeight = remember { mutableIntStateOf(0) }
                     MainTimerView(
-                        modifier = alphaModifier.then(modifier),
+                        modifier = alphaModifier.then(modifier).onSizeChanged { timerHeight.intValue = it.height },
                         state = dialControlState,
                         gestureModifier = gestureModifier.then(tutorialModifier),
                         timerUiState = timerUiState,
@@ -307,6 +313,25 @@ fun MainScreen(
                             onClose = { viewModel.setShowTutorial(false) },
                         )
                     } else {
+                        dayTimeline?.let {
+                            AnimatedVisibility(
+                                modifier =
+                                Modifier
+                                    .align(Alignment.TopCenter)
+                                    .hideUnlessAboveCentered(
+                                        centeredHeight = { maxOf(timerHeight.intValue, dialControlState.config.size.roundToPx()) },
+                                        centeredOffset = { if (isPortrait) yOffset.value.roundToInt() else 0 },
+                                    ),
+                                visible = !hideBottomBar(),
+                                enter = fadeIn(),
+                                exit = fadeOut(),
+                            ) {
+                                DayTimelineSection(
+                                    data = it,
+                                    color = MaterialTheme.getLabelColor(label.label.colorIndex),
+                                )
+                            }
+                        }
                         BottomAppBar(
                             modifier = Modifier.align(Alignment.BottomCenter),
                             hide = hideBottomBar(),

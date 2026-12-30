@@ -22,6 +22,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class FinishedSessionFactoryTest {
     private fun data(
@@ -42,7 +43,7 @@ class FinishedSessionFactoryTest {
     )
 
     @Test
-    fun `sessions shorter than a minute are dropped`() {
+    fun `sessions of up to 30 seconds are dropped`() {
         assertNull(
             FinishedSessionFactory.create(
                 data = data(startTime = 0, endTime = 30_000),
@@ -50,6 +51,34 @@ class FinishedSessionFactoryTest {
                 elapsedRealtime = 30_000,
             ),
         )
+    }
+
+    @Test
+    fun `a started minute counts once more than 30 seconds of it have passed`() {
+        fun minutesFor(
+            seconds: Int,
+            pausedSeconds: Int = 0,
+            type: TimerType = TimerType.FOCUS,
+        ) = FinishedSessionFactory.durationMinutes(
+            data(
+                startTime = 0,
+                endTime = seconds.seconds.inWholeMilliseconds,
+                timeSpentPaused = pausedSeconds.seconds.inWholeMilliseconds,
+                type = type,
+            ).runtime,
+        )
+
+        assertEquals(0L, minutesFor(30))
+        assertEquals(1L, minutesFor(31))
+        assertEquals(1L, minutesFor(90))
+        assertEquals(2L, minutesFor(91))
+        assertEquals(25L, minutesFor(25 * 60 + 30))
+        assertEquals(26L, minutesFor(25 * 60 + 31))
+        // the pause is subtracted before rounding
+        assertEquals(25L, minutesFor(26 * 60 + 30, pausedSeconds = 60))
+        assertEquals(26L, minutesFor(26 * 60 + 31, pausedSeconds = 60))
+        assertEquals(5L, minutesFor(5 * 60 + 30, type = TimerType.BREAK))
+        assertEquals(6L, minutesFor(5 * 60 + 31, type = TimerType.BREAK))
     }
 
     @Test
@@ -69,7 +98,7 @@ class FinishedSessionFactoryTest {
 
         assertNotNull(result)
         val (session, minutes) = result
-        assertEquals(20L, minutes) // 25 focus - 5 paused (+ wiggle room rounding)
+        assertEquals(20L, minutes) // 25 focus - 5 paused
         assertEquals(20L, session.duration)
         assertEquals(5L, session.interruptions)
         // wall clock at end = now - elapsedRealtime + endTime = now
