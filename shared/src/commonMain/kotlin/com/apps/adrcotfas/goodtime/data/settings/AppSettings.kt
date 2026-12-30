@@ -119,6 +119,8 @@ data class TimerStyleData(
     val showStatus: Boolean = true,
     val showStreak: Boolean = true,
     val showBreakBudget: Boolean = true,
+    /** show the wall-clock time when the current session ends **/
+    val showEndTime: Boolean = false,
 ) {
     fun inUseFontSize() = fontSize
 }

@@ -131,6 +131,7 @@ fun MainScreen(
     // composables that call the lambdas (the timer text / the finished sheet), not this screen.
     val displayTimeState = viewModel.displayTime.collectAsStateWithLifecycle()
     val idleTimeState = viewModel.idleTime.collectAsStateWithLifecycle()
+    val sessionEndTime by viewModel.sessionEndTime.collectAsStateWithLifecycle()
 
     val timerStyle = uiState.timerStyle
     val label = timerUiState.label
@@ -288,6 +289,7 @@ fun MainScreen(
                         },
                         onLongClick = { navController.navigate(SettingsDest) },
                         onBreakBudgetClick = { showResetBreakBudgetDialog = true },
+                        sessionEndTime = sessionEndTime,
                     )
                     DialControl(
                         modifier = modifier,

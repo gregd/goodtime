@@ -33,6 +33,8 @@ import com.apps.adrcotfas.goodtime.bl.isBreak
 import com.apps.adrcotfas.goodtime.bl.isPaused
 import com.apps.adrcotfas.goodtime.common.InstallDateProvider
 import com.apps.adrcotfas.goodtime.common.Time
+import com.apps.adrcotfas.goodtime.common.TimeFormatProvider
+import com.apps.adrcotfas.goodtime.common.formatTimeOfDay
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.settings.LongBreakData
 import com.apps.adrcotfas.goodtime.data.settings.SettingsRepository
@@ -116,6 +118,7 @@ class TimerViewModel(
     private val settingsRepo: SettingsRepository,
     private val localDataRepo: LocalDataRepository,
     private val installDateProvider: InstallDateProvider,
+    private val timeFormatProvider: TimeFormatProvider,
 ) : ViewModel() {
     /**
      * Emits [selector] once per second while [tickWhile] holds for the current timer state, and once
@@ -153,6 +156,12 @@ class TimerViewModel(
         tickingFlow(tickWhile = { it == TimerState.RUNNING }) {
             max(it.getBaseTime(timeProvider), 0)
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0L)
+
+    // The time of day when the current session ends, or null if there is no session or it has no
+    // planned end (count-up focus). It ticks while PAUSED too, because the end moves away then.
+    val sessionEndTime =
+        tickingFlow(tickWhile = { it.isActive }, selector = ::toSessionEndTime)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     // Time elapsed since the session finished, ticking only while FINISHED (drives the finished
     // sheet's idle counter and its 30-minute auto-dismiss); the ticker stops once reset.
@@ -259,6 +268,17 @@ class TimerViewModel(
         autoExtendedMinutes = it.runtime.autoExtendedMinutes,
         sessionMinutes = FinishedSessionFactory.durationMinutes(it.runtime),
     )
+
+    private fun toSessionEndTime(it: DomainTimerData): String? {
+        if (!it.runtime.state.isActive || !it.isCurrentSessionCountdown()) return null
+        val remainingTime = it.getBaseTime(timeProvider)
+        // TimerManager sets the end time to now right before it resets or skips a running session
+        if (remainingTime <= 0) return null
+        return formatTimeOfDay(
+            epochMillis = timeProvider.now() + remainingTime,
+            is24HourFormat = timeFormatProvider.is24HourFormat(),
+        )
+    }
 
     fun skip() {
         timerManager.skip()

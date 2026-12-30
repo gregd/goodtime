@@ -55,6 +55,8 @@
     <string name="settings_show_status_desc">Ikona wskazująca pracę lub przerwę</string>
     <string name="settings_show_sessions_long_break_title">Pokaż sesje aż do długiej przerwy</string>
     <string name="settings_show_sessions_long_break_desc">Dla odliczania z włączonymi długimi przerwami</string>
+    <string name="settings_show_end_time_title">Pokaż godzinę zakończenia</string>
+    <string name="settings_show_end_time_desc">Godzina, o której skończy się bieżąca sesja</string>
     <string name="settings_show_label">Pokaż etykietę</string>
     <string name="settings_hide_seconds">Ukryj sekundy</string>
     <string name="settings_focus_complete_sound">Skoncentrowanie kompletnego dźwięku</string>

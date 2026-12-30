@@ -18,9 +18,12 @@
 package com.apps.adrcotfas.goodtime.common
 
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.format.AmPmMarker
 import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 fun secondsOfDayToTimerFormat(
     secondOfDay: Int,
@@ -48,6 +51,20 @@ fun secondsOfDayToTimerFormat(
         },
     )
 }
+
+/**
+ * Formats a wall-clock timestamp as the time of day.
+ * @param epochMillis milliseconds since Unix Epoch
+ * @return e.g. "16:05" or "04:05 PM"
+ */
+fun formatTimeOfDay(
+    epochMillis: Long,
+    is24HourFormat: Boolean = true,
+    timeZone: TimeZone = TimeZone.currentSystemDefault(),
+): String = secondsOfDayToTimerFormat(
+    secondOfDay = Instant.fromEpochMilliseconds(epochMillis).toLocalDateTime(timeZone).time.toSecondOfDay(),
+    is24HourFormat = is24HourFormat,
+)
 
 /**
  * Formats milliseconds to time string for display in notifications.

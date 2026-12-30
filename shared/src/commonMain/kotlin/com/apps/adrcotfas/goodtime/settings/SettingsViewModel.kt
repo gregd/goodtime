@@ -390,6 +390,20 @@ class SettingsViewModel(
         }
     }
 
+    fun setShowEndTime(showEndTime: Boolean) {
+        viewModelScope.launch {
+            if (uiState.value.settings.isPro) {
+                settingsRepository.updateTimerStyle {
+                    it.copy(showEndTime = showEndTime)
+                }
+            } else {
+                _uiState.update {
+                    it.copy(lockedTimerStyle = it.lockedTimerStyle.copy(showEndTime = showEndTime))
+                }
+            }
+        }
+    }
+
     companion object {
         val firstDayOfWeekOptions =
             listOf(

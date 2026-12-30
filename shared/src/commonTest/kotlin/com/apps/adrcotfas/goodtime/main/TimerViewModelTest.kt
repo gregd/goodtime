@@ -26,6 +26,7 @@ import com.apps.adrcotfas.goodtime.bl.StreakManager
 import com.apps.adrcotfas.goodtime.bl.TimerManager
 import com.apps.adrcotfas.goodtime.bl.TimerStateRestoration
 import com.apps.adrcotfas.goodtime.bl.TimerType
+import com.apps.adrcotfas.goodtime.common.formatTimeOfDay
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepositoryImpl
 import com.apps.adrcotfas.goodtime.data.model.Label
@@ -38,6 +39,7 @@ import com.apps.adrcotfas.goodtime.fakes.FakeInstallDateProvider
 import com.apps.adrcotfas.goodtime.fakes.FakeLabelDao
 import com.apps.adrcotfas.goodtime.fakes.FakeSessionDao
 import com.apps.adrcotfas.goodtime.fakes.FakeSettingsRepository
+import com.apps.adrcotfas.goodtime.fakes.FakeTimeFormatProvider
 import com.apps.adrcotfas.goodtime.fakes.FakeTimeProvider
 import com.apps.adrcotfas.goodtime.fakes.FakeTimerProfileDao
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +57,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.minutes
@@ -109,7 +112,14 @@ class TimerViewModelTest {
             )
         timerManager.setup()
         viewModel =
-            TimerViewModel(timerManager, timeProvider, settingsRepo, localDataRepo, FakeInstallDateProvider())
+            TimerViewModel(
+                timerManager,
+                timeProvider,
+                settingsRepo,
+                localDataRepo,
+                FakeInstallDateProvider(),
+                FakeTimeFormatProvider(),
+            )
     }
 
     @AfterTest
@@ -144,6 +154,68 @@ class TimerViewModelTest {
             timeProvider.elapsedRealtime += 1_000
             advanceTimeBy(1_000)
             expectNoEvents()
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `sessionEndTime is stable while running and follows added minutes and pauses`() = runTest(testDispatcher) {
+        val wallClockAtStart = 100.days.inWholeMilliseconds
+        timeProvider.wallClock = wallClockAtStart
+
+        fun advanceBy(millis: Long) {
+            timeProvider.wallClock = timeProvider.wallClock!! + millis
+            timeProvider.elapsedRealtime += millis
+            advanceTimeBy(millis)
+        }
+
+        fun endTimeWithExtraMinutes(minutes: Int) = formatTimeOfDay(wallClockAtStart + defaultDuration + minutes.minutes.inWholeMilliseconds)
+
+        viewModel.sessionEndTime.test {
+            assertNull(awaitItem())
+
+            timerManager.start(TimerType.FOCUS)
+            assertEquals(endTimeWithExtraMinutes(0), awaitItem())
+
+            advanceBy(60_000)
+            expectNoEvents()
+
+            viewModel.addOneMinute()
+            assertEquals(endTimeWithExtraMinutes(1), awaitItem())
+
+            viewModel.toggleTimer() // pause
+            expectNoEvents()
+            advanceBy(60_000)
+            assertEquals(endTimeWithExtraMinutes(2), awaitItem())
+
+            viewModel.toggleTimer() // resume
+            expectNoEvents()
+
+            viewModel.resetTimer()
+            assertNull(awaitItem())
+
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test
+    fun `sessionEndTime is missing for a count-up focus but not for its break`() = runTest(testDispatcher) {
+        val countUpLabel =
+            Label(name = "flow", useDefaultTimeProfile = false, timerProfile = TimerProfile(isCountdown = false, workBreakRatio = 3))
+        localDataRepo.insertLabel(countUpLabel)
+        settingsRepo.update { it.copy(labelName = countUpLabel.name) }
+
+        viewModel.sessionEndTime.test {
+            assertNull(awaitItem())
+
+            timerManager.start(TimerType.FOCUS)
+            timeProvider.elapsedRealtime += 30.minutes.inWholeMilliseconds
+            advanceTimeBy(30.minutes.inWholeMilliseconds)
+            expectNoEvents()
+
+            viewModel.skip()
+            assertEquals(formatTimeOfDay(40.minutes.inWholeMilliseconds), awaitItem())
 
             cancelAndIgnoreRemainingEvents()
         }

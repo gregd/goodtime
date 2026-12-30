@@ -35,6 +35,7 @@
     <string name="main_reset_to_default">Przywróć domyślne</string>
     <string name="main_reset_break_budget">Zresetować budżet przerw?</string>
     <string name="main_no_break_budget">Przerwa nie jest jeszcze dostępna</string>
+    <string name="main_ends_at">Koniec o %1$s</string>
     <string name="main_save">Zapisz</string>
     <string name="main_pause">Pauza</string>
     <string name="main_resume">Wznów</string>

@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -85,6 +84,7 @@ import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.ic_break
 import goodtime_productivity.shared.generated.resources.ic_status_goodtime
 import goodtime_productivity.shared.generated.resources.labels_break_budget
+import goodtime_productivity.shared.generated.resources.main_ends_at
 import goodtime_productivity.shared.generated.resources.stats_break
 import goodtime_productivity.shared.generated.resources.stats_focus
 import kotlinx.coroutines.delay
@@ -106,6 +106,7 @@ fun MainTimerView(
     onToggle: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onBreakBudgetClick: (() -> Unit)? = null,
+    sessionEndTime: String? = null,
 ) {
     val label = domainLabel.label
     val labelColorIndex = label.colorIndex
@@ -157,7 +158,20 @@ fun MainTimerView(
             onLongClick = onLongClick,
         )
 
-        Spacer(modifier = Modifier.height(statusStripHeight()))
+        // always takes up space, to balance the status section and keep the timer centered
+        Box(
+            modifier = Modifier.height(statusStripHeight()),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (timerStyle.showEndTime && sessionEndTime != null) {
+                Text(
+                    text = stringResource(Res.string.main_ends_at, sessionEndTime),
+                    maxLines = 1,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = (if (isBreak) breakColor else labelColor).copy(alpha = 0.75f),
+                )
+            }
+        }
     }
 }
 

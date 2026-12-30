@@ -44,6 +44,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -51,8 +52,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.apps.adrcotfas.goodtime.bl.DomainLabel
+import com.apps.adrcotfas.goodtime.bl.TimeProvider
 import com.apps.adrcotfas.goodtime.bl.TimerState
 import com.apps.adrcotfas.goodtime.bl.TimerType
+import com.apps.adrcotfas.goodtime.common.formatTimeOfDay
 import com.apps.adrcotfas.goodtime.data.settings.LongBreakData
 import com.apps.adrcotfas.goodtime.data.settings.ThemePreference
 import com.apps.adrcotfas.goodtime.main.MainTimerView
@@ -76,6 +79,8 @@ import goodtime_productivity.shared.generated.resources.settings_demo
 import goodtime_productivity.shared.generated.resources.settings_general_title
 import goodtime_productivity.shared.generated.resources.settings_hide_seconds
 import goodtime_productivity.shared.generated.resources.settings_refresh_demo_label
+import goodtime_productivity.shared.generated.resources.settings_show_end_time_desc
+import goodtime_productivity.shared.generated.resources.settings_show_end_time_title
 import goodtime_productivity.shared.generated.resources.settings_show_sessions_long_break_desc
 import goodtime_productivity.shared.generated.resources.settings_show_sessions_long_break_title
 import goodtime_productivity.shared.generated.resources.settings_show_status_desc
@@ -235,6 +240,11 @@ fun UserInterfaceScreen(
                         longBreakData = LongBreakData(streak = streak),
                     )
 
+                val sessionEndTime =
+                    remember(baseTime, uiState.is24HourFormat) {
+                        formatTimeOfDay(TimeProvider.now() + baseTime, uiState.is24HourFormat)
+                    }
+
                 MainTimerView(
                     modifier =
                     Modifier
@@ -248,6 +258,7 @@ fun UserInterfaceScreen(
                     DomainLabel(label = uiState.defaultLabel.copy(colorIndex = colorIndex)),
                     onStart = {},
                     onToggle = null,
+                    sessionEndTime = sessionEndTime,
                 )
             }
             Column {
@@ -265,6 +276,14 @@ fun UserInterfaceScreen(
                     checked = timerStyle.showStreak,
                     onCheckedChange = {
                         viewModel.setShowStreak(it)
+                    },
+                )
+                CheckboxListItem(
+                    title = stringResource(Res.string.settings_show_end_time_title),
+                    subtitle = stringResource(Res.string.settings_show_end_time_desc),
+                    checked = timerStyle.showEndTime,
+                    onCheckedChange = {
+                        viewModel.setShowEndTime(it)
                     },
                 )
                 CheckboxListItem(

@@ -21,6 +21,7 @@ import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -32,6 +33,14 @@ class TimeTest {
         hour: Int,
         minute: Int = 0,
     ) = LocalDate.parse(date).let { LocalDateTime(it, LocalTime(hour, minute)) }
+
+    @Test
+    fun `formatTimeOfDay follows the hour format and the time zone`() {
+        val fiveMinutesPastFourPm = LocalTime(16, 5).toMillisecondOfDay().toLong()
+        assertEquals("16:05", formatTimeOfDay(fiveMinutesPastFourPm, is24HourFormat = true, TimeZone.UTC))
+        assertEquals("04:05 PM", formatTimeOfDay(fiveMinutesPastFourPm, is24HourFormat = false, TimeZone.UTC))
+        assertEquals("18:05", formatTimeOfDay(fiveMinutesPastFourPm, is24HourFormat = true, TimeZone.of("UTC+2")))
+    }
 
     @Test
     fun `startOfToday before the workday start belongs to the previous day`() {
