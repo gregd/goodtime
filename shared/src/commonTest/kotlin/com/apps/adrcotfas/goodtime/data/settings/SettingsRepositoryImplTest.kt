@@ -122,11 +122,15 @@ class SettingsRepositoryImplTest : RobolectricTest() {
         repo.update { it.copy(isPro = true) }
         repo.update { it.copy(lastInsertedSessionId = 42L) }
         repo.update { it.copy(autoStartBreak = true) }
+        repo.update { it.copy(autoExtendFocus = true) }
+        repo.update { it.copy(autoExtendBreak = true) }
 
         val settings = repo.settings.first()
         assertEquals(true, settings.isPro)
         assertEquals(42L, settings.lastInsertedSessionId)
         assertEquals(true, settings.autoStartBreak)
+        assertEquals(true, settings.autoExtendFocus)
+        assertEquals(true, settings.autoExtendBreak)
     }
 
     @Test

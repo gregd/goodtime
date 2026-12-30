@@ -38,6 +38,8 @@ class IosLiveActivityListener(
     private val timeProvider: TimeProvider,
     private val log: Logger,
 ) : EventListener {
+    private var currentStartEvent: Event.Start? = null
+
     override fun onEvent(event: Event) {
         if (!liveActivityBridge.isSupported()) {
             return
@@ -45,54 +47,8 @@ class IosLiveActivityListener(
 
         when (event) {
             is Event.Start -> {
-                log.v { "IosLiveActivityListener: Starting Live Activity (isFocus=${event.isFocus}, countdown=${event.endTime != 0L})" }
-
-                val isCountdown = event.isCountdown
-                // Calculate duration from current time to end time
-                val durationSeconds =
-                    if (isCountdown) {
-                        val currentTime = timeProvider.elapsedRealtime()
-                        val durationMillis = event.endTime - currentTime
-                        durationMillis / 1000 // Convert to seconds
-                    } else {
-                        0L // For count-up, duration doesn't matter
-                    }
-
-                // Extract label color from palette
-                val labelColorHex =
-                    if (!event.isDefaultLabel && event.labelColorIndex >= 0 && event.labelColorIndex < palette.size) {
-                        palette[event.labelColorIndex.toInt()]
-                    } else {
-                        ""
-                    }
-
-                // Get localized strings using runBlocking (acceptable for infrequent Live Activity starts)
-                val localizedStrings =
-                    runBlocking {
-                        mapOf(
-                            "pause" to getString(Res.string.main_pause),
-                            "resume" to getString(Res.string.main_resume),
-                            "stop" to getString(Res.string.main_stop),
-                            "start_focus" to getString(Res.string.main_start_focus),
-                            "start_break" to getString(Res.string.main_start_break),
-                            "plus_one_min" to getString(Res.string.main_plus_1_min),
-                            "focus_in_progress" to getString(Res.string.stats_focus),
-                            "focus_paused" to getString(Res.string.stats_focus),
-                            "break_in_progress" to getString(Res.string.stats_break),
-                            "session_complete" to getString(Res.string.main_focus_complete),
-                            "break_complete" to getString(Res.string.main_break_complete),
-                        )
-                    }
-
-                liveActivityBridge.start(
-                    isFocus = event.isFocus,
-                    isCountdown = isCountdown,
-                    durationSeconds = durationSeconds,
-                    labelName = event.labelName,
-                    isDefaultLabel = event.isDefaultLabel,
-                    labelColorHex = labelColorHex,
-                    localizedStrings = localizedStrings,
-                )
+                currentStartEvent = event
+                startLiveActivity(event)
             }
 
             is Event.Pause -> {
@@ -105,6 +61,11 @@ class IosLiveActivityListener(
                 liveActivityBridge.addOneMinute()
             }
 
+            is Event.AutoExtended -> {
+                // the activity has already expired at this point, so it can't be updated
+                currentStartEvent?.let { startLiveActivity(it.copy(endTime = event.endTime)) }
+            }
+
             is Event.Reset, is Event.Finished -> {
                 log.v { "IosLiveActivityListener: Ending Live Activity" }
                 liveActivityBridge.end()
@@ -114,5 +75,56 @@ class IosLiveActivityListener(
                 // Ignore other events
             }
         }
+    }
+
+    private fun startLiveActivity(event: Event.Start) {
+        log.v { "IosLiveActivityListener: Starting Live Activity (isFocus=${event.isFocus}, countdown=${event.endTime != 0L})" }
+
+        val isCountdown = event.isCountdown
+        // Calculate duration from current time to end time
+        val durationSeconds =
+            if (isCountdown) {
+                val currentTime = timeProvider.elapsedRealtime()
+                val durationMillis = event.endTime - currentTime
+                durationMillis / 1000 // Convert to seconds
+            } else {
+                0L // For count-up, duration doesn't matter
+            }
+
+        // Extract label color from palette
+        val labelColorHex =
+            if (!event.isDefaultLabel && event.labelColorIndex >= 0 && event.labelColorIndex < palette.size) {
+                palette[event.labelColorIndex.toInt()]
+            } else {
+                ""
+            }
+
+        // Get localized strings using runBlocking (acceptable for infrequent Live Activity starts)
+        val localizedStrings =
+            runBlocking {
+                mapOf(
+                    "pause" to getString(Res.string.main_pause),
+                    "resume" to getString(Res.string.main_resume),
+                    "stop" to getString(Res.string.main_stop),
+                    "start_focus" to getString(Res.string.main_start_focus),
+                    "start_break" to getString(Res.string.main_start_break),
+                    "plus_one_min" to getString(Res.string.main_plus_1_min),
+                    "focus_in_progress" to getString(Res.string.stats_focus),
+                    "focus_paused" to getString(Res.string.stats_focus),
+                    "break_in_progress" to getString(Res.string.stats_break),
+                    "session_complete" to getString(Res.string.main_focus_complete),
+                    "break_complete" to getString(Res.string.main_break_complete),
+                )
+            }
+
+        liveActivityBridge.start(
+            isFocus = event.isFocus,
+            isCountdown = isCountdown,
+            durationSeconds = durationSeconds,
+            labelName = event.labelName,
+            isDefaultLabel = event.isDefaultLabel,
+            labelColorHex = labelColorHex,
+            localizedStrings = localizedStrings,
+        )
     }
 }

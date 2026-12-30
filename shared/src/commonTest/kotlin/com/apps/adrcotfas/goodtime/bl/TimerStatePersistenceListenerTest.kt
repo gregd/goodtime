@@ -88,6 +88,14 @@ class TimerStatePersistenceListenerTest {
     }
 
     @Test
+    fun `AutoExtended persists the new end time and the added minutes`() = runTest(testDispatcher) {
+        val extended = runningRuntime.copy(endTime = 170_000, autoExtendedMinutes = 1)
+        listener.onEvent(Event.AutoExtended(TimerType.FOCUS, extended.endTime, extended))
+
+        assertEquals(extended, persisted()?.toRuntimeState())
+    }
+
+    @Test
     fun `inactive runtime is not persisted`() = runTest(testDispatcher) {
         listener.onEvent(Event.Start(runtimeState = TimerRuntimeState(state = TimerState.RESET)))
 

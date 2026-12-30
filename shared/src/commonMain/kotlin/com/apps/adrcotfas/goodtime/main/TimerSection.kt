@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.em
 import com.apps.adrcotfas.goodtime.bl.DomainLabel
 import com.apps.adrcotfas.goodtime.bl.TimeUtils.formatMilliseconds
 import com.apps.adrcotfas.goodtime.bl.TimerType
+import com.apps.adrcotfas.goodtime.common.formatExtendedDuration
 import com.apps.adrcotfas.goodtime.common.formatOverview
 import com.apps.adrcotfas.goodtime.data.settings.TimerStyleData
 import com.apps.adrcotfas.goodtime.main.dialcontrol.DialControlState
@@ -133,6 +134,8 @@ fun MainTimerView(
             showStreak = timerStyle.showStreak,
             showBreakBudget = timerStyle.showBreakBudget && domainLabel.profile.isBreakEnabled && !timerUiState.isBreak,
             onBreakBudgetClick = onBreakBudgetClick,
+            autoExtendedMinutes = timerUiState.autoExtendedMinutes,
+            sessionMinutes = timerUiState.sessionMinutes,
         )
 
         TimerTextView(
@@ -192,6 +195,8 @@ fun CurrentStatusSection(
     showStreak: Boolean,
     showBreakBudget: Boolean,
     onBreakBudgetClick: (() -> Unit)? = null,
+    autoExtendedMinutes: Int = 0,
+    sessionMinutes: Long = 0,
 ) {
     val statusColor = color.copy(alpha = 0.75f)
     val statusBackgroundColor = color.copy(alpha = 0.15f)
@@ -224,6 +229,44 @@ fun CurrentStatusSection(
             showBreakBudget = showBreakBudget && !isCountdown,
             breakBudget = breakBudget,
             onClick = onBreakBudgetClick,
+        )
+        if (autoExtendedMinutes > 0) {
+            ExtendedDurationIndicator(
+                sessionMinutes = sessionMinutes,
+                autoExtendedMinutes = autoExtendedMinutes,
+                color = statusColor,
+                backgroundColor = statusBackgroundColor,
+            )
+        }
+    }
+}
+
+/** The session length after the automatically added minutes. */
+@Composable
+private fun ExtendedDurationIndicator(
+    sessionMinutes: Long,
+    autoExtendedMinutes: Int,
+    color: Color,
+    backgroundColor: Color,
+) {
+    Box(
+        modifier =
+        Modifier
+            .padding(horizontal = 4.dp)
+            .height(statusChipHeight())
+            .clip(MaterialTheme.shapes.small)
+            .background(backgroundColor)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = formatExtendedDuration(sessionMinutes, autoExtendedMinutes),
+            maxLines = 1,
+            style =
+            MaterialTheme.typography.labelLarge.copy(
+                color = color,
+                fontWeight = FontWeight.Bold,
+            ),
         )
     }
 }

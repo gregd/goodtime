@@ -50,6 +50,10 @@ data class AppSettings(
     val autoStartFocus: Boolean = false,
     /** only valid with insistentNotification off and for countdown timers **/
     val autoStartBreak: Boolean = false,
+    /** keep adding a minute when the time is up; only valid with insistentNotification off and for countdown timers **/
+    val autoExtendFocus: Boolean = false,
+    /** same as [autoExtendFocus] but for breaks **/
+    val autoExtendBreak: Boolean = false,
     val labelName: String = Label.DEFAULT_LABEL_NAME,
     val longBreakData: LongBreakData = LongBreakData(),
     val breakBudgetData: BreakBudgetData = BreakBudgetData(),

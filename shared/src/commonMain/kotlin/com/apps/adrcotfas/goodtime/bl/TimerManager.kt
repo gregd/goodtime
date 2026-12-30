@@ -122,8 +122,9 @@ class TimerManager(
     }
 
     /**
-     * Finishes a running countdown whose time is up and resets a count-up past [COUNT_UP_HARD_LIMIT].
-     * Returns true if it did either.
+     * Finishes a running countdown whose time is up, or extends it if the user opted for that, and
+     * resets a count-up past [COUNT_UP_HARD_LIMIT].
+     * Returns true if it did any of these.
      */
     fun catchUpIfExpired(): Boolean {
         val data = timerData.value
@@ -131,6 +132,7 @@ class TimerManager(
         val baseTime = data.getBaseTime(timeProvider)
         return if (data.isCurrentSessionCountdown()) {
             if (baseTime >= EXPIRY_SLACK) return false
+            if (autoExtend(baseTime)) return true
             log.i { "countdown expired, finishing it" }
             finish(actionType = FinishActionType.FORCE_FINISH)
             true
@@ -140,6 +142,39 @@ class TimerManager(
             reset(actionType = FinishActionType.MANUAL_RESET)
             true
         }
+    }
+
+    /**
+     * Adds as many minutes as needed for the countdown to be running again: one when called on time,
+     * more when catching up. Returns false if the session has to be finished instead, because the
+     * setting is off or because [MAX_AUTO_EXTENSIONS] is used up.
+     */
+    private fun autoExtend(baseTime: Long): Boolean {
+        val data = timerData.value
+        val isEnabled = if (data.runtime.type.isFocus) settings.autoExtendFocus else settings.autoExtendBreak
+        val available = MAX_AUTO_EXTENSIONS - data.runtime.autoExtendedMinutes
+        if (!isEnabled || !data.canAddMinute() || available <= 0) return false
+
+        val needed = (EXPIRY_SLACK - baseTime).milliseconds.inWholeMinutes + 1
+        val added = minOf(needed, available.toLong()).toInt()
+        _timerData.update {
+            it.copy(
+                runtime =
+                it.runtime.copy(
+                    endTime = it.runtime.endTime + added.minutes.inWholeMilliseconds,
+                    autoExtendedMinutes = it.runtime.autoExtendedMinutes + added,
+                ),
+            )
+        }
+        log.i { "Auto-extended by $added min, $needed needed" }
+        // the time is up even with everything that could be added
+        if (needed > available) return false
+
+        val runtime = timerData.value.runtime
+        listeners.forEach {
+            it.onEvent(Event.AutoExtended(type = runtime.type, endTime = runtime.endTime, runtimeState = runtime))
+        }
+        return true
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -228,6 +263,7 @@ class TimerManager(
                     state = TimerState.RUNNING,
                     type = timerType,
                     timeSpentPaused = 0,
+                    autoExtendedMinutes = 0,
                 ),
             )
 
@@ -648,7 +684,9 @@ class TimerManager(
             (
                 finishActionType == FinishActionType.AUTO ||
                     finishActionType == FinishActionType.MANUAL_SKIP ||
-                    finishActionType == FinishActionType.FORCE_FINISH
+                    finishActionType == FinishActionType.FORCE_FINISH ||
+                    // stopped during the extra time: the planned duration was completed
+                    (!isFinished && finishActionType == FinishActionType.MANUAL_RESET && data.runtime.autoExtendedMinutes > 0)
                 )
         ) {
             incrementStreak()
@@ -734,6 +772,9 @@ class TimerManager(
         val AWAIT_READY_TIMEOUT = 8.seconds
 
         const val EXPIRY_SLACK = 500L
+
+        /** How many times a session can be extended by one minute before it is finished. */
+        const val MAX_AUTO_EXTENSIONS = 15
 
         // finish() can run well after the expected end (iOS foreground-return, or Android
         // restoring after a kill/reboot); don't auto-start the next session past this gap.

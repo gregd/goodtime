@@ -63,6 +63,8 @@ class SettingsRepositoryImpl(
         val insistentNotificationKey = booleanPreferencesKey("insistentNotificationKey")
         val autoStartWorkKey = booleanPreferencesKey("autoStartWorkKey")
         val autoStartBreakKey = booleanPreferencesKey("autoStartBreakKey")
+        val autoExtendFocusKey = booleanPreferencesKey("autoExtendFocusKey")
+        val autoExtendBreakKey = booleanPreferencesKey("autoExtendBreakKey")
         val labelNameKey = stringPreferencesKey("labelNameKey")
         val longBreakDataKey = stringPreferencesKey("longBreakDataKey")
         val breakBudgetDataKey = stringPreferencesKey("breakBudgetDataKey")
@@ -125,6 +127,8 @@ class SettingsRepositoryImpl(
             insistentNotification = this[Keys.insistentNotificationKey] ?: default.insistentNotification,
             autoStartFocus = this[Keys.autoStartWorkKey] ?: default.autoStartFocus,
             autoStartBreak = this[Keys.autoStartBreakKey] ?: default.autoStartBreak,
+            autoExtendFocus = this[Keys.autoExtendFocusKey] ?: default.autoExtendFocus,
+            autoExtendBreak = this[Keys.autoExtendBreakKey] ?: default.autoExtendBreak,
             labelName = this[Keys.labelNameKey] ?: default.labelName,
             longBreakData = decode(Keys.longBreakDataKey) ?: default.longBreakData,
             breakBudgetData = decode(Keys.breakBudgetDataKey) ?: default.breakBudgetData,
@@ -183,6 +187,8 @@ class SettingsRepositoryImpl(
         put(Keys.insistentNotificationKey) { insistentNotification }
         put(Keys.autoStartWorkKey) { autoStartFocus }
         put(Keys.autoStartBreakKey) { autoStartBreak }
+        put(Keys.autoExtendFocusKey) { autoExtendFocus }
+        put(Keys.autoExtendBreakKey) { autoExtendBreak }
         put(Keys.labelNameKey) { labelName }
         putJson(Keys.longBreakDataKey) { longBreakData }
         putJson(Keys.breakBudgetDataKey) { breakBudgetData }

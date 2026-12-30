@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.apps.adrcotfas.goodtime.bl.TimerManager
 import com.apps.adrcotfas.goodtime.common.secondsOfDayToTimerFormat
 import com.apps.adrcotfas.goodtime.data.settings.isDarkTheme
 import com.apps.adrcotfas.goodtime.platform.getPlatformConfiguration
@@ -59,6 +60,10 @@ import compose.icons.evaicons.outline.Bell
 import compose.icons.evaicons.outline.ColorPalette
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.ic_status_goodtime
+import goodtime_productivity.shared.generated.resources.settings_auto_extend_break_desc
+import goodtime_productivity.shared.generated.resources.settings_auto_extend_break_title
+import goodtime_productivity.shared.generated.resources.settings_auto_extend_focus_desc
+import goodtime_productivity.shared.generated.resources.settings_auto_extend_focus_title
 import goodtime_productivity.shared.generated.resources.settings_auto_start_break_desc
 import goodtime_productivity.shared.generated.resources.settings_auto_start_break_title
 import goodtime_productivity.shared.generated.resources.settings_auto_start_focus_desc
@@ -169,6 +174,20 @@ fun SettingsScreen(
                 checked = settings.autoStartBreak,
             ) {
                 viewModel.setAutoStartBreak(it)
+            }
+            CheckboxListItem(
+                title = stringResource(Res.string.settings_auto_extend_focus_title),
+                subtitle = stringResource(Res.string.settings_auto_extend_focus_desc, TimerManager.MAX_AUTO_EXTENSIONS),
+                checked = settings.autoExtendFocus,
+            ) {
+                viewModel.setAutoExtendFocus(it)
+            }
+            CheckboxListItem(
+                title = stringResource(Res.string.settings_auto_extend_break_title),
+                subtitle = stringResource(Res.string.settings_auto_extend_break_desc, TimerManager.MAX_AUTO_EXTENSIONS),
+                checked = settings.autoExtendBreak,
+            ) {
+                viewModel.setAutoExtendBreak(it)
             }
 
             BetterListItem(

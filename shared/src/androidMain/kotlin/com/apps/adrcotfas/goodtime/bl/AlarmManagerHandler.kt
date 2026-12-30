@@ -69,6 +69,10 @@ class AlarmManagerHandler(
                     }
                 }
 
+                is Event.AutoExtended -> {
+                    setAlarm(event.endTime)
+                }
+
                 is Event.SendToBackground -> {
                     // re-arm after process death reconciliation (BootReceiver/TimerService)
                     if (event.endTime != 0L && event.isTimerRunning) {

@@ -62,6 +62,7 @@ data class PersistedTimerState(
     val lastPauseTime: Long = 0, // elapsedRealtime when last paused
     val savedAtWallClock: Long = 0, // System.currentTimeMillis() when saved
     val endTimeWallClock: Long = 0, // Wall-clock time when timer should end
+    val autoExtendedMinutes: Int = 0, // minutes added automatically after the time was up
 ) {
     companion object {
         fun from(
@@ -79,6 +80,7 @@ data class PersistedTimerState(
             lastPauseTime = runtime.lastPauseTime,
             savedAtWallClock = savedAtWallClock,
             endTimeWallClock = endTimeWallClock,
+            autoExtendedMinutes = runtime.autoExtendedMinutes,
         )
     }
 
@@ -91,5 +93,6 @@ data class PersistedTimerState(
         state = com.apps.adrcotfas.goodtime.bl.TimerState.entries[state],
         type = com.apps.adrcotfas.goodtime.bl.TimerType.entries[type],
         timeSpentPaused = timeSpentPaused,
+        autoExtendedMinutes = autoExtendedMinutes,
     )
 }

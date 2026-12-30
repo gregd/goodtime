@@ -43,6 +43,10 @@ class TimerStatePersistenceListener(
                 persistTimerState(event.runtimeState)
             }
 
+            is Event.AutoExtended -> {
+                persistTimerState(event.runtimeState)
+            }
+
             is Event.Finished -> {
                 // keep the finished state so the overtime phase survives process death;
                 // the foreground service is gone by now and the process is a kill candidate.

@@ -75,6 +75,7 @@ class TimerStateRestoration(
                     timeSpentPaused = runtime.timeSpentPaused,
                     timeAtPause = runtime.timeAtPause,
                     lastPauseTime = 0,
+                    autoExtendedMinutes = runtime.autoExtendedMinutes,
                 ),
             )
             log.i { "Timer state restored after reboot" }

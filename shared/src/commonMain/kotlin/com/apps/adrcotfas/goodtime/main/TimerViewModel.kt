@@ -22,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import com.apps.adrcotfas.goodtime.bl.DomainLabel
 import com.apps.adrcotfas.goodtime.bl.DomainTimerData
 import com.apps.adrcotfas.goodtime.bl.FinishActionType
+import com.apps.adrcotfas.goodtime.bl.FinishedSessionFactory
 import com.apps.adrcotfas.goodtime.bl.TimeProvider
 import com.apps.adrcotfas.goodtime.bl.TimerManager
 import com.apps.adrcotfas.goodtime.bl.TimerState
@@ -74,6 +75,9 @@ data class TimerUiState(
     val canPause: Boolean = true,
     val canAddMinute: Boolean = true,
     val canSkip: Boolean = true,
+    val autoExtendedMinutes: Int = 0,
+    /** what the session counts for at its current end time, including the automatically added minutes */
+    val sessionMinutes: Long = 0,
 ) {
     val isPaused = timerState.isPaused
     val isActive = timerState.isActive
@@ -252,6 +256,8 @@ class TimerViewModel(
         canPause = it.canPause(),
         canAddMinute = it.canAddMinute(),
         canSkip = it.canSkip(timeProvider.elapsedRealtime()),
+        autoExtendedMinutes = it.runtime.autoExtendedMinutes,
+        sessionMinutes = FinishedSessionFactory.durationMinutes(it.runtime),
     )
 
     fun skip() {

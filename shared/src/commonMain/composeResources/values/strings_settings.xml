@@ -79,6 +79,10 @@
     <string name="settings_auto_start_focus_desc">Start the work session after a break without user interaction</string>
     <string name="settings_auto_start_break_title">Auto start break</string>
     <string name="settings_auto_start_break_desc">Start the break session after a work session without user interaction</string>
+    <string name="settings_auto_extend_focus_title">Auto extend focus</string>
+    <string name="settings_auto_extend_focus_desc">When the time is up, notify and add one minute until you stop, up to %1$d times</string>
+    <string name="settings_auto_extend_break_title">Auto extend break</string>
+    <string name="settings_auto_extend_break_desc">When the break is over, notify and add one minute until you stop, up to %1$d times</string>
     <string name="settings_display_over_lock_screen">Display over lock screen</string>
     <string name="settings_display_over_lock_screen_desc">Keep the app visible over the lock screen</string>
     <string name="settings_timer_durations_title">Timer profile</string>

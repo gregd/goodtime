@@ -155,16 +155,9 @@ class IosNotificationHandler(
                 }
             }
 
-            is Event.AddOneMinute -> {
-                if (event.endTime != 0L) {
-                    cancelNotification()
-                    currentStartEvent?.let { startEvent ->
-                        coroutineScope.launch {
-                            scheduleNotification(event.endTime, startEvent)
-                        }
-                    }
-                }
-            }
+            is Event.AddOneMinute -> rescheduleNotification(event.endTime)
+
+            is Event.AutoExtended -> rescheduleNotification(event.endTime)
 
             is Event.Pause, is Event.Reset -> {
                 cancelNotification()
@@ -172,6 +165,16 @@ class IosNotificationHandler(
 
             else -> {
                 // Other events don't need notification handling
+            }
+        }
+    }
+
+    private fun rescheduleNotification(endTime: Long) {
+        if (endTime == 0L) return
+        cancelNotification()
+        currentStartEvent?.let { startEvent ->
+            coroutineScope.launch {
+                scheduleNotification(endTime, startEvent)
             }
         }
     }

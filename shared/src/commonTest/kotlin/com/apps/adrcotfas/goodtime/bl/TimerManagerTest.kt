@@ -21,6 +21,7 @@ import app.cash.turbine.test
 import co.touchlab.kermit.Logger
 import co.touchlab.kermit.StaticConfig
 import com.apps.adrcotfas.goodtime.bl.TimerManager.Companion.COUNT_UP_HARD_LIMIT
+import com.apps.adrcotfas.goodtime.bl.TimerManager.Companion.MAX_AUTO_EXTENSIONS
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepository
 import com.apps.adrcotfas.goodtime.data.local.LocalDataRepositoryImpl
 import com.apps.adrcotfas.goodtime.data.model.Label
@@ -47,6 +48,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
@@ -1143,7 +1145,106 @@ class TimerManagerTest {
         assertEquals(TimerState.RESET, timerManager.timerData.value.runtime.state)
     }
 
+    @Test
+    fun `Auto-extend focus minute by minute then stop`() = runTest {
+        settingsRepo.update { it.copy(autoExtendFocus = true) }
+        timerManager.start(TimerType.FOCUS)
+        repeat(3) { i ->
+            timeProvider.elapsedRealtime = DEFAULT_DURATION + i * ONE_MINUTE
+            assertTrue(timerManager.catchUpIfExpired())
+            val runtime = timerManager.timerData.value.runtime
+            assertEquals(TimerState.RUNNING, runtime.state)
+            assertEquals(i + 1, runtime.autoExtendedMinutes)
+            assertEquals(DEFAULT_DURATION + (i + 1) * ONE_MINUTE, runtime.endTime)
+            assertEquals(Event.AutoExtended(TimerType.FOCUS, runtime.endTime, runtime), fakeEventListener.events.last())
+        }
+        assertTrue(localDataRepo.selectAllSessions().first().isEmpty())
+
+        timeProvider.elapsedRealtime = DEFAULT_DURATION + 2 * ONE_MINUTE + 30.seconds.inWholeMilliseconds
+        timerManager.reset()
+        val session = localDataRepo.selectAllSessions().first().single()
+        assertTrue(session.isWork)
+        assertEquals(DEFAULT_WORK_DURATION + 2L, session.duration)
+        assertEquals(1, timerManager.timerData.value.longBreakData.streak)
+        assertEquals(0, timerManager.timerData.value.runtime.autoExtendedMinutes)
+    }
+
+    @Test
+    fun `Auto-extend finishes the session at the limit`() = runTest {
+        settingsRepo.update { it.copy(autoExtendFocus = true) }
+        timerManager.start(TimerType.FOCUS)
+        repeat(MAX_AUTO_EXTENSIONS) {
+            timeProvider.elapsedRealtime = timerManager.timerData.value.runtime.endTime
+            timerManager.catchUpIfExpired()
+            assertEquals(TimerState.RUNNING, timerManager.timerData.value.runtime.state)
+        }
+        timeProvider.elapsedRealtime = timerManager.timerData.value.runtime.endTime
+        timerManager.catchUpIfExpired()
+        assertEquals(TimerState.FINISHED, timerManager.timerData.value.runtime.state)
+        val session = localDataRepo.selectAllSessions().first().single()
+        assertEquals(DEFAULT_WORK_DURATION.toLong() + MAX_AUTO_EXTENSIONS, session.duration)
+    }
+
+    @Test
+    fun `Auto-extend break only and start focus from the extra time`() = runTest {
+        settingsRepo.update { it.copy(autoExtendBreak = true) }
+        timerManager.start(TimerType.BREAK)
+        val breakDuration = timerManager.timerData.value.runtime.endTime
+        timeProvider.elapsedRealtime = breakDuration
+        timerManager.catchUpIfExpired()
+        assertEquals(TimerState.RUNNING, timerManager.timerData.value.runtime.state)
+        timeProvider.elapsedRealtime = breakDuration + ONE_MINUTE
+        timerManager.catchUpIfExpired()
+        timeProvider.elapsedRealtime += 10.seconds.inWholeMilliseconds
+        timerManager.skip()
+
+        val session = localDataRepo.selectAllSessions().first().single()
+        assertFalse(session.isWork)
+        assertEquals(breakDuration.milliseconds.inWholeMinutes + 1, session.duration)
+        assertEquals(TimerType.FOCUS, timerManager.timerData.value.runtime.type)
+        assertEquals(0, timerManager.timerData.value.runtime.autoExtendedMinutes)
+
+        // focus is not extended since only the break setting is on
+        timeProvider.elapsedRealtime = timerManager.timerData.value.runtime.endTime
+        timerManager.catchUpIfExpired()
+        assertEquals(TimerState.FINISHED, timerManager.timerData.value.runtime.state)
+    }
+
+    @Test
+    fun `Auto-extend catches up when the expiry was handled late`() = runTest {
+        settingsRepo.update { it.copy(autoExtendFocus = true) }
+        timerManager.start(TimerType.FOCUS)
+        timeProvider.elapsedRealtime = DEFAULT_DURATION + 5 * ONE_MINUTE + 20.seconds.inWholeMilliseconds
+        assertTrue(timerManager.reconcile())
+        assertEquals(6, timerManager.timerData.value.runtime.autoExtendedMinutes)
+        assertEquals(DEFAULT_DURATION + 6 * ONE_MINUTE, timerManager.timerData.value.runtime.endTime)
+        assertEquals(1, fakeEventListener.events.count { it is Event.AutoExtended })
+
+        timeProvider.elapsedRealtime += 2.hours.inWholeMilliseconds
+        assertTrue(timerManager.reconcile())
+        assertEquals(TimerState.FINISHED, timerManager.timerData.value.runtime.state)
+        val session = localDataRepo.selectAllSessions().first().single()
+        assertEquals(DEFAULT_WORK_DURATION.toLong() + MAX_AUTO_EXTENSIONS, session.duration)
+    }
+
+    @Test
+    fun `Auto-extended session keeps its extra minutes across a pause`() = runTest {
+        settingsRepo.update { it.copy(autoExtendFocus = true) }
+        timerManager.start(TimerType.FOCUS)
+        timeProvider.elapsedRealtime = DEFAULT_DURATION
+        timerManager.catchUpIfExpired()
+        timeProvider.elapsedRealtime += 30.seconds.inWholeMilliseconds
+        timerManager.toggle()
+        timeProvider.elapsedRealtime += 10 * ONE_MINUTE
+        timerManager.toggle()
+        val runtime = timerManager.timerData.value.runtime
+        assertEquals(1, runtime.autoExtendedMinutes)
+        assertEquals(DEFAULT_WORK_DURATION + 1L, FinishedSessionFactory.durationMinutes(runtime))
+        assertEquals(30.seconds.inWholeMilliseconds, runtime.endTime - timeProvider.elapsedRealtime)
+    }
+
     companion object {
+        private val ONE_MINUTE = 1.minutes.inWholeMilliseconds
         private const val CUSTOM_LABEL_NAME = "dummy"
         private val dummyTimerProfile =
             TimerProfile().copy(isLongBreakEnabled = true, isCountdown = false, workBreakRatio = 5)

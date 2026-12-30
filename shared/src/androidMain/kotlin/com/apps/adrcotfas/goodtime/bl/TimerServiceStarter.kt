@@ -28,7 +28,7 @@ class TimerServiceStarter(
 ) : EventListener {
     override fun onEvent(event: Event) {
         when (event) {
-            is Event.Start, is Event.Pause, is Event.AddOneMinute, is Event.UpdateActiveLabel -> startService()
+            is Event.Start, is Event.Pause, is Event.AddOneMinute, is Event.AutoExtended, is Event.UpdateActiveLabel -> startService()
 
             is Event.Reset -> startService(Action.Reset)
 

@@ -34,6 +34,7 @@ import kotlinx.datetime.until
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
@@ -51,6 +52,12 @@ fun Duration.formatOverview(): String {
             }.trim()
     }
 }
+
+/** Length of a session that was extended automatically, e.g. "27min (+2)". */
+fun formatExtendedDuration(
+    totalMinutes: Long,
+    addedMinutes: Int,
+): String = "${totalMinutes.minutes.formatOverview()} (+$addedMinutes)"
 
 object Time {
     /** The day [now] belongs to: before the workday start it's still the previous day. */

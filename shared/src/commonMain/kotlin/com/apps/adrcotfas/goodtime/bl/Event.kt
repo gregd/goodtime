@@ -40,6 +40,13 @@ sealed class Event {
         val endTime: Long,
     ) : Event()
 
+    /** The time was up but the session continues, see [TimerManager.MAX_AUTO_EXTENSIONS]. */
+    data class AutoExtended(
+        val type: TimerType,
+        val endTime: Long,
+        val runtimeState: TimerRuntimeState = TimerRuntimeState(),
+    ) : Event()
+
     data class Finished(
         val type: TimerType,
         val autostartNextSession: Boolean = false,

@@ -21,6 +21,7 @@ import co.touchlab.kermit.Logger
 import com.apps.adrcotfas.goodtime.bl.Event
 import com.apps.adrcotfas.goodtime.bl.EventListener
 import com.apps.adrcotfas.goodtime.bl.TimeProvider
+import com.apps.adrcotfas.goodtime.bl.TimerType
 import com.apps.adrcotfas.goodtime.platform.PlatformConfiguration
 import com.apps.adrcotfas.goodtime.platform.getPlatformConfiguration
 import kotlin.math.abs
@@ -44,7 +45,7 @@ class SoundVibrationAndTorchPlayer(
 
     override fun onEvent(event: Event) {
         logger.d { "onEvent: $event, elapsedRealtime: ${timeProvider.elapsedRealtime()}, endTime: $endTime" }
-        if (event !is Event.Finished && event !is Event.BringToForeground) {
+        if (event !is Event.Finished && event !is Event.AutoExtended && event !is Event.BringToForeground) {
             logger.d { "resetting endTime" }
             reset()
         }
@@ -58,18 +59,11 @@ class SoundVibrationAndTorchPlayer(
                 }
             }
 
-            is Event.Finished -> {
-                val now = timeProvider.elapsedRealtime()
-                // if the app stayed in the foreground during the session OR
-                // there's less than 1 second difference between the expected end time and now, play the orchestra
-                // this condition is not true if the user brings the app to foreground 1 second after receiving the notification
-                // on Android, we don't care about this since Finished is triggered when the app is in the background (foreground service active)
-                if (platformConfiguration.isAndroid || endTime == 0L || abs(now - endTime) < 1000L) {
-                    logger.d { "playing sound and vibration" }
-                    soundPlayer.play(event.type)
-                    vibrationPlayer.start()
-                    torchManager.start()
-                }
+            is Event.Finished -> notifyTimeIsUp(event.type)
+
+            is Event.AutoExtended -> {
+                notifyTimeIsUp(event.type)
+                reset()
             }
 
             Event.Reset -> {
@@ -87,6 +81,20 @@ class SoundVibrationAndTorchPlayer(
             else -> {
                 // do nothing
             }
+        }
+    }
+
+    private fun notifyTimeIsUp(type: TimerType) {
+        val now = timeProvider.elapsedRealtime()
+        // if the app stayed in the foreground during the session OR
+        // there's less than 1 second difference between the expected end time and now, play the orchestra
+        // this condition is not true if the user brings the app to foreground 1 second after receiving the notification
+        // on Android, we don't care about this since Finished is triggered when the app is in the background (foreground service active)
+        if (platformConfiguration.isAndroid || endTime == 0L || abs(now - endTime) < 1000L) {
+            logger.d { "playing sound and vibration" }
+            soundPlayer.play(type)
+            vibrationPlayer.start()
+            torchManager.start()
         }
     }
 

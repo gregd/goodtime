@@ -119,6 +119,17 @@ class SoundVibrationAndTorchPlayerTest {
     }
 
     @Test
+    fun `every auto-extension plays`() {
+        val player = player(isAndroid = true)
+
+        repeat(3) { player.onEvent(Event.AutoExtended(type = TimerType.FOCUS, endTime = 100_000)) }
+
+        assertEquals(3, soundPlayer.playCount)
+        assertEquals(3, vibrationPlayer.startCount)
+        assertEquals(3, torchManager.startCount)
+    }
+
+    @Test
     fun `finished on iOS long after the expected end does not play`() {
         val player = player(isAndroid = false)
         player.onEvent(Event.SendToBackground(isTimerRunning = true, endTime = 100_000))

@@ -212,7 +212,13 @@ class SettingsViewModel(
         viewModelScope.launch {
             settingsRepository.update {
                 if (enable) {
-                    it.copy(insistentNotification = true, autoStartFocus = false, autoStartBreak = false)
+                    it.copy(
+                        insistentNotification = true,
+                        autoStartFocus = false,
+                        autoStartBreak = false,
+                        autoExtendFocus = false,
+                        autoExtendBreak = false,
+                    )
                 } else {
                     it.copy(insistentNotification = false)
                 }
@@ -232,6 +238,22 @@ class SettingsViewModel(
         viewModelScope.launch {
             settingsRepository.update {
                 it.copy(autoStartBreak = enable, insistentNotification = it.insistentNotification && !enable)
+            }
+        }
+    }
+
+    fun setAutoExtendFocus(enable: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.update {
+                it.copy(autoExtendFocus = enable, insistentNotification = it.insistentNotification && !enable)
+            }
+        }
+    }
+
+    fun setAutoExtendBreak(enable: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.update {
+                it.copy(autoExtendBreak = enable, insistentNotification = it.insistentNotification && !enable)
             }
         }
     }

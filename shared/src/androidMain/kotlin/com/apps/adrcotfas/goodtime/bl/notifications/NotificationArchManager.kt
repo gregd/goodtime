@@ -30,11 +30,13 @@ import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.apps.adrcotfas.goodtime.R
 import com.apps.adrcotfas.goodtime.bl.DomainTimerData
+import com.apps.adrcotfas.goodtime.bl.FinishedSessionFactory
 import com.apps.adrcotfas.goodtime.bl.TimerService
 import com.apps.adrcotfas.goodtime.bl.TimerService.Companion.Action
 import com.apps.adrcotfas.goodtime.bl.TimerState
 import com.apps.adrcotfas.goodtime.bl.TimerType
 import com.apps.adrcotfas.goodtime.bl.isFocus
+import com.apps.adrcotfas.goodtime.common.formatExtendedDuration
 import com.apps.adrcotfas.goodtime.common.formatMillisToTime
 import goodtime_productivity.shared.generated.resources.Res
 import goodtime_productivity.shared.generated.resources.main_break_complete
@@ -74,7 +76,14 @@ class NotificationArchManager(
 
     suspend fun buildInProgressNotification(data: DomainTimerData): Notification {
         val isFocus = data.runtime.type.isFocus
-        val stateText = getString(if (isFocus) Res.string.stats_focus else Res.string.stats_break)
+        val sessionTypeText = getString(if (isFocus) Res.string.stats_focus else Res.string.stats_break)
+        val stateText =
+            if (data.isAutoExtended) {
+                val sessionMinutes = FinishedSessionFactory.durationMinutes(data.runtime)
+                "$sessionTypeText · ${formatExtendedDuration(sessionMinutes, data.runtime.autoExtendedMinutes)}"
+            } else {
+                sessionTypeText
+            }
         return NotificationCompat
             .Builder(context, MAIN_CHANNEL_ID)
             .apply {
@@ -156,10 +165,12 @@ class NotificationArchManager(
     private suspend fun inProgressActions(data: DomainTimerData): List<NotificationCompat.Action> {
         val toggle = (if (data.isRunning) Res.string.main_pause else Res.string.main_resume) to Action.Toggle
         val stop = Res.string.main_stop to Action.DoReset
+        // minutes are already being added when auto-extended; stopping is what's needed then
+        val offerPlusOneMinute = data.canAddMinute() && data.isRunning && !data.isAutoExtended
         val buttons =
             buildList {
                 if (data.canPause()) add(toggle)
-                add(if (data.canAddMinute() && data.isRunning) Res.string.main_plus_1_min to Action.AddOneMinute else stop)
+                add(if (offerPlusOneMinute) Res.string.main_plus_1_min to Action.AddOneMinute else stop)
                 if (data.label.profile.isBreakEnabled) {
                     add((if (data.nextIsBreak()) Res.string.main_start_break else Res.string.main_start_focus) to Action.Skip)
                 }
@@ -279,6 +290,8 @@ class NotificationArchManager(
         ).build()
 
     private val DomainTimerData.isRunning get() = runtime.state != TimerState.PAUSED
+
+    private val DomainTimerData.isAutoExtended get() = runtime.autoExtendedMinutes > 0
 
     private val DomainTimerData.runningChronometerBase
         get() = if (isCurrentSessionCountdown()) runtime.endTime else runtime.startTime + runtime.timeSpentPaused
